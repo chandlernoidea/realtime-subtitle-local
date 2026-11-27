@@ -30,6 +30,12 @@ Working rules:
 - Before a write, confirm the target with `gh repo view --json nameWithOwner,viewerPermission`.
 - A fork cannot create or label upstream issues. If a fix belongs upstream, push a topic branch to `origin` and open a PR against `febilly/realtime-subtitle`.
 
+## Branch layout
+
+- `main` — **pure mirror of upstream**, fast-forward only, never carries local commits.
+- `local-base` — `main` + this repo's agent config (this file, `triage-labels.md`, `domain.md`, `AGENTS.md`, `.gitattributes`). Cut feature branches from here, and after each upstream sync rebase it onto the new `main`.
+- `feat/*`, `wip/*` — topic branches off `local-base`; keep them short-lived because upstream ships UI fixes almost daily.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_

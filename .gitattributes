@@ -1,1 +1,5 @@
+# Keep line endings uniform. Without this, a Windows checkout rewrites every
+# file as CRLF and the whole repo shows up as modified.
+* text=auto eol=lf
+
 .githooks/* text eol=lf

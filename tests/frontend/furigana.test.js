@@ -12,6 +12,9 @@ function tokenizerFor(tokens) {
 }
 
 describe('Furigana pure helpers', () => {
+    it('exports a bounded successful-annotation cache capacity', () => {
+        expect(Furigana.MAX_CACHE_ENTRIES).toBe(1024);
+    });
     it('exports through CommonJS and the browser-compatible namespace', () => {
         expect(globalThis.Furigana).toBe(Furigana);
     });
@@ -207,6 +210,27 @@ describe('Furigana tokenizer service', () => {
         expect(service.getCached('猫')).toBe(expected);
     });
 
+    it('evicts the oldest successful annotation when the cache reaches capacity', () => {
+        const service = Furigana.createService({
+            pinyinPro: {
+                pinyin: (text) => [{ origin: text, pinyin: `reading-${text}`, isZh: true }],
+            },
+            escapeHtml,
+        });
+        service.setEnabled(true);
+
+        for (let index = 0; index <= Furigana.MAX_CACHE_ENTRIES; index += 1) {
+            service.getSync(`词${index}`, 'zh');
+        }
+
+        expect(service.cache.size).toBe(Furigana.MAX_CACHE_ENTRIES);
+        expect(service.getCached('词0', 'zh')).toBeUndefined();
+        expect(service.getCached('词1', 'zh')).toContain('reading-词1');
+        expect(service.getCached(`词${Furigana.MAX_CACHE_ENTRIES}`, 'zh')).toContain(
+            `reading-词${Furigana.MAX_CACHE_ENTRIES}`,
+        );
+    });
+
     it('returns null and does not cache empty generated HTML', async () => {
         const tokenizer = tokenizerFor([]);
         const service = Furigana.createService({
@@ -266,6 +290,29 @@ describe('Furigana request cache and pending state', () => {
         expect(onReady).toHaveBeenCalledTimes(1);
         expect(service.hasPending('猫')).toBe(false);
         expect(service.request('猫')).toBe(null);
+    });
+
+    it('keeps async cache writes within the same capacity limit', async () => {
+        const tokenizer = tokenizerFor([{ surface_form: '猫', reading: 'ネコ' }]);
+        const service = Furigana.createService({
+            kuromoji: {
+                builder: () => ({ build: (callback) => callback(null, tokenizer) }),
+            },
+            pinyinPro: {
+                pinyin: (text) => [{ origin: text, pinyin: `reading-${text}`, isZh: true }],
+            },
+            escapeHtml,
+        });
+        service.setEnabled(true);
+        for (let index = 0; index < Furigana.MAX_CACHE_ENTRIES; index += 1) {
+            service.getSync(`词${index}`, 'zh');
+        }
+
+        await expect(service.get('猫')).resolves.toContain('<ruby>猫');
+
+        expect(service.cache.size).toBe(Furigana.MAX_CACHE_ENTRIES);
+        expect(service.getCached('词0', 'zh')).toBeUndefined();
+        expect(service.getCached('猫')).toContain('<ruby>猫');
     });
 
     it('preserves the current in-flight callback after the feature is disabled', async () => {

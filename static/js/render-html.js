@@ -82,9 +82,10 @@
             throw new Error('RenderHtml escape requires a document');
         }
         return function escapeHtml(text) {
-            const element = documentRef.createElement('div');
-            element.textContent = text;
-            return element.innerHTML;
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
         };
     }
 

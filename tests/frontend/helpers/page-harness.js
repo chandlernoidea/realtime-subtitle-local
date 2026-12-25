@@ -203,13 +203,22 @@ async function createPageHarness(options = {}) {
         sockets,
         fetchCalls,
         translationUiMode,
-        async emitFrame(frame) {
+        flushAnimationFrames() {
+            return new Promise((resolve) => {
+                dom.window.requestAnimationFrame(() => resolve());
+            });
+        },
+        sendFrame(frame) {
             const socket = sockets.at(-1);
             if (!socket || typeof socket.onmessage !== 'function') {
                 throw new Error('The page has no active WebSocket');
             }
             socket.onmessage({ data: JSON.stringify(frame) });
+        },
+        async emitFrame(frame) {
+            this.sendFrame(frame);
             await flushTasks(2);
+            await this.flushAnimationFrames();
         },
         html() {
             return dom.window.document.getElementById('subtitleContainer').innerHTML;

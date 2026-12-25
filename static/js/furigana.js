@@ -2,6 +2,7 @@
     'use strict';
 
     const DEFAULT_DICT_PATH = '/kuromoji/dict/';
+    const MAX_CACHE_ENTRIES = 1024;
     const SUPPORTED_LEARNING_LANGUAGES = Object.freeze(['ja', 'zh', 'ko']);
     const HANGUL_SEGMENT_PATTERN = /([\uAC00-\uD7A3]+)/g;
 
@@ -176,6 +177,14 @@
         const cache = new Map();
         const pending = new Set();
         let enabled = false;
+
+        function cacheHtml(key, html) {
+            if (cache.has(key)) cache.delete(key);
+            cache.set(key, html);
+            while (cache.size > MAX_CACHE_ENTRIES) {
+                cache.delete(cache.keys().next().value);
+            }
+        }
         let tokenizerPromise = null;
         let readyTokenizer = null;
 
@@ -228,7 +237,7 @@
             if (cache.has(key)) return cache.get(key);
             const html = computeSyncHtml(text, normLang);
             if (typeof html === 'string' && html.length > 0) {
-                cache.set(key, html);
+                cacheHtml(key, html);
                 return html;
             }
             return null;
@@ -252,7 +261,7 @@
                 const tokens = tokenizer.tokenize(text) || [];
                 const html = buildFuriganaHtml(tokens, escapeHtml);
                 if (html) {
-                    cache.set(key, html);
+                    cacheHtml(key, html);
                     return html;
                 }
             } catch (error) {
@@ -275,7 +284,7 @@
                     // allows an already-started request to populate the cache
                     // and schedule a render after the feature is switched off.
                     if (html) {
-                        cache.set(key, html);
+                        cacheHtml(key, html);
                         onReady();
                     }
                     return html;
@@ -347,6 +356,7 @@
 
     const api = {
         DEFAULT_DICT_PATH,
+        MAX_CACHE_ENTRIES,
         SUPPORTED_LEARNING_LANGUAGES,
         normalizeLanguage,
         toHiragana,

@@ -107,3 +107,15 @@ async def test_frontend_frame_log_write_failure_does_not_block_broadcast(monkeyp
     client.send_str.assert_awaited_once_with('{"type": "clear"}')
     broken_log.close.assert_called_once()
     assert server._frontend_frame_log is None
+
+
+@pytest.mark.asyncio
+async def test_broadcast_preserves_unicode_in_json_text(web_server_class):
+    server = web_server_class(None, MagicMock())
+    client = MagicMock()
+    client.send_str = AsyncMock()
+    server.websocket_clients.add(client)
+
+    await server.broadcast_to_clients({"type": "update", "text": "字幕"})
+
+    client.send_str.assert_awaited_once_with('{"type": "update", "text": "字幕"}')

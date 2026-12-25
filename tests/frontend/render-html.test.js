@@ -50,9 +50,11 @@ describe('RenderHtml leaf rendering', () => {
         dom.window.close();
     });
 
-    it('escapes text through the injected document without escaping text-node quotes', () => {
+    it('escapes text without escaping text-node quotes', () => {
         const { dom, renderer } = createRenderer();
         expect(renderer.escapeHtml('<b>&"\'')).toBe('&lt;b&gt;&amp;"\'');
+        expect(renderer.escapeHtml(null)).toBe('');
+        expect(renderer.escapeHtml('&lt;')).toBe('&amp;lt;');
         expect(renderer.renderTokenSpan({ text: '<unsafe>', is_final: true }))
             .toBe('<span class="subtitle-text">&lt;unsafe&gt;</span>');
         dom.window.close();

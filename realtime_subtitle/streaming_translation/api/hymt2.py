@@ -400,11 +400,11 @@ class HyMT2LocalEngine:
                 len(tokens) - n_new, len(tokens),
             )
             if held["repeated"]:
-                print("[Hy-MT2 本地] 压低 EOS 后开始重写上一版译文，退回上一版")
+                logger.debug("[Hy-MT2 本地] 压低 EOS 后开始重写上一版译文，退回上一版")
                 kept = hold_ids if gen.tokens[: len(hold_ids)] == hold_ids else list(gen.tokens)
                 return hold_clean, list(kept)
             if getattr(gen, "n_stop_vetoed", 0):
-                print("[Hy-MT2 本地] 原文变长但译文停在上一版，压低 EOS 继续生成")
+                logger.debug("[Hy-MT2 本地] 原文变长但译文停在上一版，压低 EOS 继续生成")
 
             return clean_output(self.model.detokenize(gen.tokens)), list(gen.tokens)
 
@@ -978,7 +978,6 @@ class HyMT2API(BaseTranslationAPI):
             if self._local_engine is None:
                 display = ""
             else:
-                inference_started = time.monotonic()
                 guard = not source_is_repetitive(text)
                 max_tokens = max_translation_tokens(text)
                 eos_kwargs = self._eos_guard_kwargs(prev_src, prev_trans, text)
@@ -991,7 +990,7 @@ class HyMT2API(BaseTranslationAPI):
                 )
                 if guard and is_runaway(display):
                     # 复读跑飞：加一点重复惩罚重跑一次；还复读就照用，不再重试。
-                    print("[Hy-MT2 本地] 译文末尾复读，加重复惩罚重跑一次")
+                    logger.debug("[Hy-MT2 本地] 译文末尾复读，加重复惩罚重跑一次")
                     display, out_tokens = self._local_engine.generate(
                         prompt,
                         max_tokens=max_tokens,
@@ -1020,15 +1019,10 @@ class HyMT2API(BaseTranslationAPI):
                     if not (guard and is_runaway(fresh)) and len(text_content(fresh)) > len(
                         text_content(display)
                     ) * FRESH_MIN_GROWTH:
-                        print("[Hy-MT2 本地] 原文变长但译文照抄上一版，去掉上一版重翻")
+                        logger.debug("[Hy-MT2 本地] 原文变长但译文照抄上一版，去掉上一版重翻")
                         display, out_tokens = fresh, fresh_tokens
                 # 同一句的下一次修订拿这次的结果当草稿；整句定稿后这一句就翻篇了。
                 self._prev_tokens = [] if not is_partial else out_tokens
-                # 临时：本地模型每次推理后输出一行日志，记录本次耗时（毫秒）
-                print(
-                    f"[Hy-MT2 本地] 推理完成（{'最终' if not is_partial else '中间'}）: "
-                    f"耗时 {(time.monotonic() - inference_started) * 1000.0:.0f}ms"
-                )
 
             self._prev_source = text
             self._prev_translation = display

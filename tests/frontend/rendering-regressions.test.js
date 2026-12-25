@@ -49,6 +49,25 @@ afterEach(() => {
 });
 
 describe('subtitle rendering regressions', () => {
+    it('coalesces multiple update frames received in one animation frame', async () => {
+        const page = await openPage();
+        page.sendFrame({
+            type: 'update',
+            final_tokens: [original('First update.', 'first')],
+            non_final_tokens: [],
+        });
+        page.sendFrame({
+            type: 'update',
+            final_tokens: [original('Second update.', 'second')],
+            non_final_tokens: [],
+        });
+
+        await page.flushAnimationFrames();
+
+        expect(page.html()).toContain('First update.');
+        expect(page.html()).toContain('Second update.');
+    });
+
     it('keeps mixed source languages with one LLM id in one sentence and renders refine once', async () => {
         const page = await openPage();
         await update(page, [

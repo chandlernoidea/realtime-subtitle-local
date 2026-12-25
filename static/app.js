@@ -830,12 +830,13 @@ function setSubtitleFlowDirection(direction, { persist = false, render = false }
     }
 }
 
+const subtitleFrameRenderScheduler = RenderScheduler.create({ window });
 const subtitleFrameController = SubtitleFrameController.create({
     session: subtitleSession,
     renderer: subtitleRenderer,
     console,
     getState: () => ({ translateMode: controlPorts.isLlmTranslateMode() }),
-    renderSubtitles: subtitleRuntimeController.render,
+    renderSubtitles: () => subtitleFrameRenderScheduler.schedule(subtitleRuntimeController.render),
     finalizeCurrentNonFinalTokens: subtitleRuntimeController.finalize,
     clearSubtitleState: subtitleRuntimeController.clear,
 });

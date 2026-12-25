@@ -496,7 +496,7 @@ class WebServer:
                 self._frontend_frame_log = None
         if self.websocket_clients:
             # 创建消息
-            message = json.dumps(data)
+            message = json.dumps(data, ensure_ascii=False)
             # 向所有客户端发送
             await asyncio.gather(
                 *[client.send_str(message) for client in self.websocket_clients],
